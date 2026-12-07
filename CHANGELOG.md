@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.5.1] - 2026-12-06
+
+### Changed
+
+- **The app is built on SDK 0.52.0.** Its screens are unchanged. Two platform changes show in it: a Keyword search on the Search screen leaves out common English words such as "and" and "the", so its results can differ; a case document whose extracted text is over 1 MiB is not indexed for search (its status shows the failure), and a case entry whose searchable text is over 1 MiB is refused.
+- **The developer docs are corrected.** `docs/AGENTS.md` names the step with no rollback when a case is created and when a member is invited, and `docs/VERCEL-SETUP.md` lists motion sensors among the browser features the security headers turn off.
+
+### Security
+
+- **Updated React Router to 8.5.3** to pick up fixes for published security advisories.
+- **The `cross-spawn` build-time dependency resolves to 7.1.2 or later**, which fixes a published command-injection advisory on Windows. The app does not pin it: if your fork keeps a lockfile, update it.
+
 ## [1.5.0] - 2026-11-25
 
 ### Changed

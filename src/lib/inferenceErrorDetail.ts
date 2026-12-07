@@ -12,8 +12,8 @@ import type { InferenceStreamState } from '@vectros-ai/react';
  *
  * A failure that carries an HTTP status never shows the stream state's raw
  * `message` (the SDK's multi-line text). It shows the API's own message, which
- * for the retryable refusals says so in plain words (for example that a busy
- * balance is not a shortage), and otherwise a neutral line with the status: one
+ * for the retryable refusals says so in plain words (for example a rate limit),
+ * and otherwise a neutral line with the status: one
  * that says to try again for a timeout, a rate limit or a server error.
  */
 export function inferenceErrorDetail(

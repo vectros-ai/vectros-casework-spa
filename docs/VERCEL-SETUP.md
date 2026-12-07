@@ -121,7 +121,7 @@ than needing separate configuration per API.
 
 The same `vercel.json` sets security headers on every response: a `Content-Security-Policy`,
 `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Strict-Transport-Security`,
-`Referrer-Policy`, `Permissions-Policy` (camera, microphone, location, payment and USB off) and
+`Referrer-Policy`, `Permissions-Policy` (camera, microphone, location, payment, USB and motion sensors off) and
 `X-XSS-Protection: 0`. The app keeps an Auth0 refresh token in the browser's local storage, so keeping
 injected script out of the page matters, and the policy allows scripts only from the app's own origin
 (no inline scripts, no `eval`), no framing, and network calls over https only.

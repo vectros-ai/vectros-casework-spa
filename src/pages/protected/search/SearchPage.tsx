@@ -13,9 +13,10 @@
 // Revisit once the app sends both dimensions.
 //
 // **Org-scoped, one org at a time.** `hr-admin`'s `search:r` `dataScope` is
-// single-dimension (`scope:org` only) — but the search API's caller-filter
-// still only carries ONE `namespace:value` pair, so a caller reachable across
-// more than one org needs a real choice of which org to search, not a fan-out
+// single-dimension (`scope:org` only), and this page sends the single-valued
+// `scope` parameter, so a caller reachable across more than one org picks which
+// org to search, not a fan-out (`scopeFilters` can name several orgs in one
+// request; this app does not use it)
 // (search is materially heavier than `listRecords`, not worth firing once per
 // org for a first cut — see `OrgPickerField`'s use below).
 //

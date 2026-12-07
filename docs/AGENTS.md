@@ -110,8 +110,9 @@ reasoning, not just the mechanics — that comment is the canonical explanation,
 the code than any external doc can stay. Before asking "why is this built this way," read the
 file's own top-of-file comment first:
 
-- `src/api/createCase.ts`, `src/api/inviteMember.ts` — the multi-call sequences with no
-  server-side rollback, and why that's an accepted platform limitation, not a bug.
+- `src/api/createCase.ts`, `src/api/inviteMember.ts`: the multi-call sequences, which step of
+  each has no server-side rollback (the client entity in createCase; the invite in inviteMember,
+  when the membership grant after it fails), and why that is an accepted platform limit, not a bug.
 - `src/lib/drainPages.ts` — the pagination-draining helper every list query in this app uses;
   read it before adding a new paginated list.
 - `src/pages/protected/cases/CaseAskPanel.tsx` — the RAG "Ask" panel's scope requirements, and
