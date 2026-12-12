@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.5.2] - 2026-12-11
+
+### Changed
+
+- **The app is built on SDK 0.53.0.**
+- **The developer docs describe the upload path and issuer cleanup.** `README.md` and `docs/AGENTS.md` say a case document's bytes go from the browser straight to the presigned storage URL the API returns for the upload, and `docs/AUTH0-SETUP.md` says the platform removes an expired pending issuer registration some time after it lapses.
+
 ## [1.5.1] - 2026-12-06
 
 ### Changed

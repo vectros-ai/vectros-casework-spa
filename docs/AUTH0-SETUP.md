@@ -204,9 +204,10 @@ which makes `apply` exit `4` in that case instead. Needs `@vectros-ai/cli` 0.23.
 The verification is checked against your tenant's own published OpenID Connect discovery document, so
 `auth0Domain` must be exactly the domain Auth0 reports as the issuer. The challenge expires seven days after
 registration. If it lapses while the issuer is still pending, `vectros blueprint apply` and `vectros issuers get`
-say so and name the two commands that replace it (`vectros issuers delete`, then re-run `blueprint apply`); nothing is
-deleted for you, and the new registration gets a new value, so update the Action's secret to match and deploy
-the Action again.
+say so and name the two commands that replace it (`vectros issuers delete`, then re-run `blueprint apply`). The
+platform also removes an expired pending registration some time after it lapses; once it has, `vectros issuers get`
+answers that no registration is visible and re-running `blueprint apply` is enough. Either way the new registration
+gets a new value, so update the Action's secret to match and deploy the Action again.
 
 ## 5a. Getting the invitee's email — handled automatically, no action needed
 

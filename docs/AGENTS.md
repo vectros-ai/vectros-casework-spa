@@ -72,7 +72,8 @@ than this doc's summary of it. Two things worth knowing before you start editing
 
 - **No application server.** Every network call in `src/api/` and `src/hooks/` goes directly from
   the browser to the Vectros API (via [`src/api/vectrosApi.ts`](../src/api/vectrosApi.ts)'s
-  `vectrosApiClient()`) or to Auth0. Do not introduce a backend/proxy/serverless function — the
+  `vectrosApiClient()`), to Auth0, or to the presigned storage URL the API returns for a document's
+  bytes. Do not introduce a backend/proxy/serverless function — the
   whole point of this reference app is that none is needed.
 - **All authorization lives in the blueprint's access policy, never in this app's code.** A
   component may hide a control the caller can't use (better UX), but must never be the thing that

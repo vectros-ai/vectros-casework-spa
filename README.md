@@ -3,7 +3,8 @@
 A forkable HR case-management reference app for the Vectros platform, built entirely as a static
 single-page app — **no application server of its own**. Sign-in is handled by Auth0; every other
 read and write goes straight from the browser to the Vectros API, authorized by a token your Auth0
-tenant and the Vectros platform exchange directly.
+tenant and the Vectros platform exchange directly. A document's bytes go straight from the browser
+to the presigned storage URL the API returns for the upload.
 
 A **RAVV stack** app — **R**eact, **A**uth, **V**ercel, **V**ectros: a UI framework, an identity
 provider, a static host, and a data/authorization platform, with nothing else in between. The
