@@ -135,6 +135,7 @@ which this app never uses.
 `--tenant` is required and there is no default. It prints the account, tenant and context it is about to change
 and asks first. Once the blueprint's service principal exists, re-running it (after editing the blueprint, or from
 CI) needs `--confirm-existing-principal` together with `--yes` (or with no terminal); at a terminal it asks instead.
+From CLI 1.0.0, a run that adds an issuer or self-signup roles to an app context that already exists needs `--confirm-sign-in-access` in the same way.
 It deletes nothing unless you also pass `--prune`.
 
 This tells Vectros to trust **access tokens** issued by your Auth0 tenant for the given audience,
@@ -204,10 +205,12 @@ which makes `apply` exit `4` in that case instead. Needs `@vectros-ai/cli` 0.23.
 The verification is checked against your tenant's own published OpenID Connect discovery document, so
 `auth0Domain` must be exactly the domain Auth0 reports as the issuer. The challenge expires seven days after
 registration. If it lapses while the issuer is still pending, `vectros blueprint apply` and `vectros issuers get`
-say so and name the two commands that replace it (`vectros issuers delete`, then re-run `blueprint apply`). The
+say so and name the two commands that replace it (`vectros issuers delete`, then re-run `blueprint apply`, which asks before it adds the issuer again). The
 platform also removes an expired pending registration some time after it lapses; once it has, `vectros issuers get`
 answers that no registration is visible and re-running `blueprint apply` is enough. Either way the new registration
 gets a new value, so update the Action's secret to match and deploy the Action again.
+
+If you cannot add the Action, ask Vectros to approve the registration instead, with `vectros issuers request-approval`.
 
 ## 5a. Getting the invitee's email — handled automatically, no action needed
 

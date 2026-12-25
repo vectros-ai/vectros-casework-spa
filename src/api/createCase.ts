@@ -167,7 +167,9 @@ export async function createCase(input: CreateCaseInput): Promise<CreateCaseResu
   //
   //    It returns ids, not objects: an execution's result is size-capped, and
   //    every caller re-reads through its own cache anyway.
-  //    `Idempotency-Key` makes a re-submission safe rather than duplicating.
+  //    `Idempotency-Key` makes a re-submission safe rather than duplicating. It is
+  //    passed as a header in the call's options: a name the request type does not
+  //    know would be sent in the body, where it protects nothing.
   //    Re-sending the same body under the same key within 24h replays the first
   //    response without executing again. It does NOT resolve an indeterminate
   //    outcome: an execution that exceeded its budget while its writes may have
@@ -180,19 +182,21 @@ export async function createCase(input: CreateCaseInput): Promise<CreateCaseResu
   //    form to clear the error mints a new identity and creates the duplicate.
   //    Deriving the business date from the submission would remove the boundary.
   const caseExternalId = caseExternalIdFor(input.submissionId);
-  const execution = await api.scripts.executeScript({
-    'Idempotency-Key': `case-create-${input.submissionId}`,
-    scriptRef: { name: CREATE_CASE_SCRIPT, version: 'latest' },
-    input: {
-      caseExternalId,
-      folderName: input.folderName,
-      ...(input.folderDescription ? { folderDescription: input.folderDescription } : {}),
-      caseType: input.caseType,
-      openedAt: today(),
-      ...(input.assignedTo ? { assignedTo: input.assignedTo } : {}),
-      scopes: [orgScope, compartmentScope],
+  const execution = await api.scripts.executeScript(
+    {
+      scriptRef: { name: CREATE_CASE_SCRIPT, version: 'latest' },
+      input: {
+        caseExternalId,
+        folderName: input.folderName,
+        ...(input.folderDescription ? { folderDescription: input.folderDescription } : {}),
+        caseType: input.caseType,
+        openedAt: today(),
+        ...(input.assignedTo ? { assignedTo: input.assignedTo } : {}),
+        scopes: [orgScope, compartmentScope],
+      },
     },
-  });
+    { headers: { 'Idempotency-Key': `case-create-${input.submissionId}` } },
+  );
 
   // The platform commits before it responds, so a missing field here is a
   // malformed result rather than a partial write. Each is named separately: the

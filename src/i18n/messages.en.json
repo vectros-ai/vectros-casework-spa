@@ -142,6 +142,7 @@
   "addCaseDocument.changeFile": "Change file",
   "addCaseDocument.noFileChosen": "No file chosen.",
   "addCaseDocument.fileTooLarge": "This file is larger than the 100 MB limit.",
+  "addCaseDocument.documentTooLarge": "This file is larger than the 48.6 MB limit for documents and files of an unrecognized type.",
   "addCaseDocument.fileEmpty": "This file is empty. Choose a file with content.",
   "addCaseDocument.uploading": "Uploading…",
   "addCaseDocument.storeText": "Keep the extracted text",

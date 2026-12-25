@@ -373,7 +373,6 @@ describe('CaseDetailPage', () => {
       expect(createRecord).toHaveBeenCalledWith({
         body: {
           typeName: 'case_note',
-          schemaId: 'schema_case_note',
           payload: { noteType: 'update', body: 'Called the employee back.', caseId: 'case_ext_1' },
           scopes: ['org:org_1', 'client:client_1'],
         },

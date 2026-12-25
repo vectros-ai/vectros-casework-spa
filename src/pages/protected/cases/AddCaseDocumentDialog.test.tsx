@@ -163,6 +163,20 @@ describe('AddCaseDocumentDialog', () => {
     expect(uploadDocument).not.toHaveBeenCalled();
   });
 
+  it('rejects a PDF one byte over the document limit before ever calling uploadDocument', async () => {
+    const listSchemas = vi.fn().mockResolvedValue(pageOf([SCHEMA]));
+    const uploadDocument = vi.fn();
+    renderDialog({ schemas: { listSchemas }, documents: { uploadDocument } });
+
+    const big = new File(['x'], 'long.pdf', { type: 'application/pdf' });
+    Object.defineProperty(big, 'size', { value: 51_000_001 });
+    await pickFile(screen.getByLabelText('File'), big);
+
+    expect(await screen.findByText(/larger than the 48\.6 MB limit for documents and files of an unrecognized type/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled();
+    expect(uploadDocument).not.toHaveBeenCalled();
+  });
+
   it('shows an error alert and keeps the dialog open when the upload fails', async () => {
     const listSchemas = vi.fn().mockResolvedValue(pageOf([SCHEMA]));
     const uploadDocument = vi.fn().mockRejectedValue(new Error('boom'));

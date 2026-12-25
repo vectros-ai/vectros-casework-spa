@@ -84,7 +84,7 @@ authorizes one for the other. Full walkthrough: [`docs/AUTH0-SETUP.md`](docs/AUT
 **3. Apply this app's blueprint to your Vectros deployment** — provisions the roles, schemas, and
 trusted-issuer registration this app needs; creates no sign-in users yet.
 [`docs/AUTH0-SETUP.md`](docs/AUTH0-SETUP.md) step 5 has the exact command
-(`vectros blueprint apply blueprint/casework.blueprint.yaml --tenant test ...`, `@vectros-ai/cli` 0.23.0 or later). On platform 0.45.0 and later the
+(`vectros blueprint apply blueprint/casework.blueprint.yaml --tenant test ...`, `@vectros-ai/cli` 0.23.0 or later). The
 new issuer then starts `pending_verification` and accepts no sign-in until you prove you control the Auth0
 tenant: that is step 5-verify in the same doc, and it must be done before sign-in works.
 

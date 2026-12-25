@@ -253,7 +253,6 @@ export function CaseDetailPage(): React.JSX.Element {
       return vectrosApiClient().records.createRecord({
         body: {
           typeName: 'case_note',
-          schemaId: schema.id,
           // `caseId` merged in AFTER the strip, not through the user-editable
           // form state — see this file's header comment for why this field
           // exists at all (disambiguating a client's 2nd+ case). Its value is

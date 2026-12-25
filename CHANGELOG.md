@@ -4,6 +4,25 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.5.3] - 2026-12-24
+
+### Changed
+
+- **Built on SDK 1.0.0.**
+- **The setup docs name the CLI flag that adds an issuer or self-signup roles to an app context that already exists** (`--confirm-sign-in-access`, CLI 1.0.0).
+- A new case's retry key is sent as a request header, as SDK 1.0.0 requires. Submitting the same case twice still creates one case.
+
+### Fixed
+
+- A document over 51,000,000 bytes is refused when you choose it, with a message that names the limit. Images, audio, video and archives of
+  a recognized type can be up to 100 MB.
+- The Auth0 setup guide says what to do when you cannot add the Action: ask Vectros to approve the registration with
+  `vectros issuers request-approval`.
+
+### Security
+
+- **Updated the `vite` build tool to 8.1.7** (GHSA-p4f5-76q4-ffq7).
+
 ## [1.5.2] - 2026-12-11
 
 ### Changed

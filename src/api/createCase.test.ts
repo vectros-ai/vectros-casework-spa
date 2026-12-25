@@ -13,6 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { VectrosClient } from '@vectros-ai/sdk';
 import { createCase } from './createCase';
 
 vi.mock('./vectrosApi', () => ({
@@ -42,6 +43,14 @@ function stub(over: {
     folders: { createFolder: over.createFolder ?? vi.fn() },
     scripts: { executeScript: over.executeScript ?? vi.fn() },
   } as never);
+}
+
+/** The `Idempotency-Key` header of each `executeScript` call. */
+function sentKeys(executeScript: ReturnType<typeof vi.fn>): unknown[] {
+  return executeScript.mock.calls.map(
+    (c) =>
+      (c[1] as { headers?: Record<string, unknown> } | undefined)?.headers?.['Idempotency-Key'],
+  );
 }
 
 /**
@@ -184,8 +193,51 @@ describe('createCase', () => {
       folderName: 'Grievance',
     });
 
-    const body = executeScript.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(body['Idempotency-Key']).toBe(`case-create-${SUBMISSION}`);
+    expect(sentKeys(executeScript)).toEqual([`case-create-${SUBMISSION}`]);
+  });
+
+  it('puts the key in the HTTP request header, and not in the body', async () => {
+    // Runs the real SDK client down to `fetch`. The stubs above see only what the SDK is given; a key
+    // it does not recognize would land in the body, and a re-submission could create a second case.
+    const sent: Request[] = [];
+    const client = new VectrosClient({
+      environment: 'https://api.example.test',
+      token: 'token',
+      fetch: async (url, init) => {
+        const request = new Request(url, init);
+        sent.push(request);
+        const path = new URL(request.url).pathname;
+        const { input } = (await request.clone().json()) as { input?: { caseExternalId: string } };
+        const answer = path.endsWith('/scripts/execute')
+          ? {
+              result: {
+                caseId: 'case_1',
+                caseExternalId: input?.caseExternalId,
+                folderId: 'fld_1',
+              },
+            }
+          : { id: 'client_new' };
+        return new Response(JSON.stringify(answer), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    });
+    mockedClient.mockReturnValue(client);
+
+    await createCase({
+      submissionId: SUBMISSION,
+      orgId: 'org_1',
+      newClientName: 'Jane Doe',
+      caseType: 'grievance',
+      folderName: 'Grievance',
+    });
+
+    const execute = sent.filter((r) => r.url.endsWith('/v1/scripts/execute'));
+    expect(execute).toHaveLength(1);
+    expect(execute[0]?.headers.get('Idempotency-Key')).toBe(`case-create-${SUBMISSION}`);
+    const body = (await execute[0]?.json()) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(['input', 'scriptRef']);
   });
 
   it('derives BOTH externalIds from the submission, so the same submission retried reuses them', async () => {
@@ -239,10 +291,10 @@ describe('createCase', () => {
       });
     }
 
-    const keys = executeScript.mock.calls.map(
-      (c) => (c[0] as Record<string, unknown>)['Idempotency-Key'],
-    );
-    expect(keys[0]).not.toBe(keys[1]);
+    expect(sentKeys(executeScript)).toEqual([
+      `case-create-${SUBMISSION}`,
+      'case-create-sub_2222-3333',
+    ]);
     const ids = createEntity.mock.calls.map(
       (c) => (c[0] as { body: { externalId: string } }).body.externalId,
     );

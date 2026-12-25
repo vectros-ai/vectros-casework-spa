@@ -47,8 +47,9 @@ This app ships an Auth0 adapter. To swap identity providers:
    provider swap stays a one-file change.
 4. Update [`blueprint/casework.blueprint.yaml`](../blueprint/casework.blueprint.yaml)'s `issuers:`
    block to match your provider's issuer/JWKS/audience shape, and re-apply it
-   (`vectros blueprint apply blueprint/casework.blueprint.yaml --tenant test`, CLI 0.23.0 or later; a new issuer then needs
-   `docs/AUTH0-SETUP.md` step 5-verify) — the platform trusts tokens by issuer, not by "was built with
+   (`vectros blueprint apply blueprint/casework.blueprint.yaml --tenant test`, CLI 0.23.0 or later; with `--yes` or no
+   terminal, CLI 1.0.0 or later also needs `--confirm-sign-in-access` to add an issuer or self-signup roles to an app context that already exists; a
+   new issuer then needs `docs/AUTH0-SETUP.md` step 5-verify) — the platform trusts tokens by issuer, not by "was built with
    Auth0."
 
 ## Data model

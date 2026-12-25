@@ -38,7 +38,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { vectrosApiClient } from '../../../api/vectrosApi';
 import { dataQueryKeys } from '../../../lib/dataQueryKeys';
 import { formatBytes } from '../../../lib/formatBytes';
-import { MAX_UPLOAD_BYTES } from '../../../lib/uploadLimits';
+import { TOO_LARGE_MESSAGE, exceededUploadLimit } from '../../../lib/uploadLimits';
 
 interface AddCaseDocumentDialogProps {
   readonly open: boolean;
@@ -87,8 +87,9 @@ export function AddCaseDocumentDialog({
   const mutation = useMutation({
     mutationFn: async () => {
       if (!file) throw new Error('no file selected');
-      if (file.size > MAX_UPLOAD_BYTES) {
-        throw new Error(intl.formatMessage({ id: 'addCaseDocument.fileTooLarge' }));
+      const overLimit = exceededUploadLimit(file);
+      if (overLimit !== null) {
+        throw new Error(intl.formatMessage({ id: TOO_LARGE_MESSAGE[overLimit] }));
       }
       // The upload declares the file's exact length, which must be at least 1 byte.
       if (file.size === 0) {
@@ -124,7 +125,8 @@ export function AddCaseDocumentDialog({
     },
   });
 
-  const fileTooLarge = file !== null && file.size > MAX_UPLOAD_BYTES;
+  const exceededLimit = file !== null ? exceededUploadLimit(file) : null;
+  const fileTooLarge = exceededLimit !== null;
   const fileEmpty = file !== null && file.size === 0;
   const canSubmit =
     !mutation.isPending &&
@@ -181,9 +183,9 @@ export function AddCaseDocumentDialog({
                 <FormattedMessage id="addCaseDocument.noFileChosen" />
               </Typography>
             )}
-            {fileTooLarge && (
+            {exceededLimit !== null && (
               <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.5 }}>
-                <FormattedMessage id="addCaseDocument.fileTooLarge" />
+                <FormattedMessage id={TOO_LARGE_MESSAGE[exceededLimit]} />
               </Typography>
             )}
             {fileEmpty && (

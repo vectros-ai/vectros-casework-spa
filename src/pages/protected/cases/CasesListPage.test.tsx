@@ -546,6 +546,7 @@ describe('CasesListPage', () => {
             scopes: ['org:org_1', 'client:client_new'],
           }),
         }),
+        expect.anything(),
       );
       // Navigates to the new case on success.
       expect(await screen.findByText('case detail page')).toBeInTheDocument();
@@ -596,8 +597,9 @@ describe('CasesListPage', () => {
       await waitFor(() => expect(executeScript).toHaveBeenCalledTimes(2));
 
       const keys = executeScript.mock.calls.map(
-        (c) => (c[0] as Record<string, unknown>)['Idempotency-Key'],
+        (c) => (c[1] as { headers: Record<string, unknown> }).headers['Idempotency-Key'],
       );
+      expect(keys).toEqual([expect.any(String), expect.any(String)]);
       expect(keys[0]).toBe(keys[1]);
       const caseIds = executeScript.mock.calls.map(
         (c) => (c[0] as { input: { caseExternalId: string } }).input.caseExternalId,
@@ -643,8 +645,9 @@ describe('CasesListPage', () => {
       await waitFor(() => expect(executeScript).toHaveBeenCalledTimes(2));
 
       const keys = executeScript.mock.calls.map(
-        (c) => (c[0] as Record<string, unknown>)['Idempotency-Key'],
+        (c) => (c[1] as { headers: Record<string, unknown> }).headers['Idempotency-Key'],
       );
+      expect(keys).toEqual([expect.any(String), expect.any(String)]);
       expect(keys[0]).not.toBe(keys[1]);
     });
 
@@ -751,6 +754,7 @@ describe('CasesListPage', () => {
           scriptRef: { name: 'create-case', version: 'latest' },
           input: expect.objectContaining({ scopes: ['org:org_1', 'client:client_9'] }),
         }),
+        expect.anything(),
       );
     });
 
