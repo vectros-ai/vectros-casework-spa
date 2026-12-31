@@ -1,7 +1,5 @@
 // ---------------------------------------------------------------------------
-// Cases: create, status filter (a real bug found live by actually deploying and signing
-// in -- the mechanism had never worked at all, caught only once this got exercised outside
-// mocked unit tests), case detail (status change, add an entry), and the org column that
+// Cases: create, status filter, case detail (status change, add an entry), and the org column that
 // only appears once a caller's cases span more than one org.
 //
 // Unlike orgs/clients, case-creation here is NOT deduped against an existing

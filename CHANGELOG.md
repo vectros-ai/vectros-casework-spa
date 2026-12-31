@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.5.4] - 2026-12-30
+
+### Changed
+
+- **Built on SDK 1.1.0.**
+
+### Fixed
+
+- **"Load more" in search now stops when there are no more results.** Before, it could stay after the last result, and each press ran
+  another billed search. It could also be missing although more results existed.
+- Search now also says when results may be missing because an item could not be checked, or because you have access to more groups than
+  one search can check. It says so even when nothing was found.
+- When loading more results fails, the results already shown stay.
+- The help on keeping a file's extracted text says that scans and images are not read with OCR when this is off.
+
 ## [1.5.3] - 2026-12-24
 
 ### Changed

@@ -109,11 +109,14 @@ export function SearchPage(): React.JSX.Element {
         scope: `org:${effectiveOrgId}`,
       }),
     initialPageParam: 0,
-    getNextPageParam: (_lastPage, allPages) => {
+    getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((n, p) => n + (p.results?.length ?? 0), 0);
-      const total = allPages[0]?.totalResults ?? loaded;
-      if (loaded >= total || loaded > MAX_OFFSET) return undefined;
-      return loaded;
+      // The API says whether paging can return more. `totalResults` is approximate, so it decides
+      // only when `hasMore` is missing. An empty page always ends paging: the next offset would be
+      // the same one, and every search is billed.
+      const more = lastPage.hasMore ?? loaded < (allPages[0]?.totalResults ?? loaded);
+      if (!more || (lastPage.results?.length ?? 0) === 0 || loaded > MAX_OFFSET) return undefined;
+      return loaded; // the next offset
     },
     enabled: submittedQuery !== '' && effectiveOrgId !== '',
     // Every search is billed, and react-query's AUTOMATIC refetches re-fetch every page an infinite
@@ -167,6 +170,8 @@ export function SearchPage(): React.JSX.Element {
   const results: ReadonlyArray<SearchResultItem> = pages.flatMap((p) => p.results ?? []);
   const totalResults = pages[0]?.totalResults ?? results.length;
   const degraded = pages.some((p) => p.degraded === true);
+  const incomplete = pages.some((p) => p.incompleteResults === true);
+  const membershipsLimited = pages.some((p) => p.incompleteReasons?.includes('memberships_limited'));
   // A DISABLED react-query reports `isPending: true` forever, same trap `CasesListPage`'s own
   // header comment documents — without these checks, `searchQuery.isPending` below would show a
   // spinner that never resolves in EITHER of two cases where `effectiveOrgId` can never become
@@ -185,6 +190,15 @@ export function SearchPage(): React.JSX.Element {
   // there's truly no org left to search.
   const orgDiscoveryFailed = accessibleOrgs.isError && effectiveOrgId === '';
   const awaitingOrgChoice = !orgDiscoveryFailed && showOrgPicker && effectiveOrgId === '';
+
+  // Also shown with no results at all: "no results" alone would say that nothing matches.
+  const missingNotice = (degraded || incomplete) && (
+    <Alert severity="warning" role="alert">
+      <FormattedMessage
+        id={degraded ? 'search.degraded' : membershipsLimited ? 'search.membershipsLimited' : 'search.incomplete'}
+      />
+    </Alert>
+  );
 
   return (
     <Stack spacing={4}>
@@ -260,14 +274,17 @@ export function SearchPage(): React.JSX.Element {
         </Alert>
       ) : orgDiscoveryFailed ? null : searchQuery.isPending ? (
         <LoadingBlock label={intl.formatMessage({ id: 'search.loading' })} />
-      ) : searchQuery.isError ? (
+      ) : searchQuery.isError && searchQuery.data === undefined ? (
         <ApiErrorAlert error={searchQuery.error} action={refreshButton}>
           <FormattedMessage id="search.error" />
         </ApiErrorAlert>
       ) : results.length === 0 ? (
-        <Alert severity="info" action={refreshButton}>
-          <FormattedMessage id="search.empty" values={{ query: submittedQuery }} />
-        </Alert>
+        <Stack spacing={2}>
+          <Alert severity="info" action={refreshButton}>
+            <FormattedMessage id="search.empty" values={{ query: submittedQuery }} />
+          </Alert>
+          {missingNotice}
+        </Stack>
       ) : (
         <Stack spacing={2}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -277,15 +294,18 @@ export function SearchPage(): React.JSX.Element {
             {refreshButton}
           </Box>
 
-          {degraded && (
-            <Alert severity="warning" role="alert">
-              <FormattedMessage id="search.degraded" />
-            </Alert>
-          )}
+          {missingNotice}
 
           {results.map((r, index) => (
             <SearchResultDisplay key={`${r.documentId ?? 'result'}-${index}`} result={r} />
           ))}
+
+          {/* A next page that failed: what is loaded stays, and the button asks for that page alone again. */}
+          {searchQuery.isFetchNextPageError && !searchQuery.isFetchingNextPage && (
+            <ApiErrorAlert error={searchQuery.error}>
+              <FormattedMessage id="search.error" />
+            </ApiErrorAlert>
+          )}
 
           {searchQuery.hasNextPage && (
             <Button

@@ -421,6 +421,145 @@ describe('SearchPage', () => {
     expect(content).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ['stops when the API says there is no more, although totalResults is higher', { hasMore: false, totalResults: 30 }, 25, false],
+    ['goes on when the API says there is more, although totalResults is reached', { hasMore: true, totalResults: 25 }, 25, true],
+    ['uses totalResults when the answer has no hasMore', { totalResults: 30 }, 25, true],
+    ['stops at totalResults when the answer has no hasMore', { totalResults: 25 }, 25, false],
+  ])('"Load more" %s', async (_name, page, count, offered) => {
+    const { listEntities, lookupRecords } = singleFounderOrg();
+    const results = Array.from({ length: count }, (_, i) => ({
+      documentId: `note_${i}`,
+      metadata: { recordType: 'case_note' },
+      contextText: `hit ${i}`,
+    }));
+    const content = vi.fn().mockResolvedValue({ ...page, results });
+    renderPage({ identity: { listEntities }, records: { lookupRecords }, search: { content } });
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Search' }), 'marker');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('hit 0')).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /load more/i })).toHaveLength(offered ? 1 : 0);
+  });
+
+  it('"Load more" goes by the LAST page, and an empty page ends it', async () => {
+    const { listEntities, lookupRecords } = singleFounderOrg();
+    const page = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        documentId: `note_${from + i}`,
+        metadata: { recordType: 'case_note' },
+        contextText: `hit ${from + i}`,
+      }));
+    const content = vi
+      .fn()
+      .mockResolvedValueOnce({ totalResults: 90, hasMore: true, results: page(0, 25) })
+      .mockResolvedValueOnce({ totalResults: 90, hasMore: true, results: page(25, 25) })
+      .mockResolvedValue({ totalResults: 90, hasMore: true, results: [] });
+    renderPage({ identity: { listEntities }, records: { lookupRecords }, search: { content } });
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Search' }), 'marker');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await userEvent.click(await screen.findByRole('button', { name: /load more/i }));
+    expect(await screen.findByText('hit 49')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /load more/i }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument());
+    expect(content.mock.calls.map(([a]) => a.offset)).toEqual([0, 25, 50]);
+  });
+
+  const HIT = { documentId: 'note_0', metadata: { recordType: 'case_note' }, contextText: 'hit 0' };
+  const NOT_CHECKED =
+    'Some results may be missing because one or more items could not be checked. Searching again may bring them back.';
+  const MEMBERSHIPS =
+    'Some results may be missing. You have access to more groups than one search can check. An administrator can remove access you no longer need.';
+  const DEGRADED =
+    'Some results may be missing — this search ran in a degraded mode.';
+  it.each([
+    ['that an item could not be checked', { incompleteResults: true, results: [HIT] }, NOT_CHECKED],
+    ['the same with no results', { incompleteResults: true, results: [] }, NOT_CHECKED],
+    ['the same for a reason it does not know', { incompleteResults: true, incompleteReasons: ['new_reason'], results: [HIT] }, NOT_CHECKED],
+    ['too many memberships', { incompleteResults: true, incompleteReasons: ['memberships_limited'], results: [HIT] }, MEMBERSHIPS],
+    ['too many memberships first', { incompleteResults: true, incompleteReasons: ['new_reason', 'memberships_limited'], results: [] }, MEMBERSHIPS],
+    ['nothing on a complete answer', { incompleteResults: false, results: [HIT] }, undefined],
+    ['only the degraded warning when both apply', { incompleteResults: true, degraded: true, results: [HIT] }, DEGRADED],
+    ['the degraded warning when nothing is found', { degraded: true, results: [] }, DEGRADED],
+  ])('says why results may be missing: %s', async (_name, page, text) => {
+    const { listEntities, lookupRecords } = singleFounderOrg();
+    const content = vi.fn().mockResolvedValue({ totalResults: page.results.length, ...page });
+    renderPage({ identity: { listEntities }, records: { lookupRecords }, search: { content } });
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Search' }), 'marker');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText(page.results.length > 0 ? 'hit 0' : /no results for/i)).toBeInTheDocument();
+    expect(screen.queryAllByText(/^Some results may be missing/).map((el) => el.textContent)).toEqual(text ? [text] : []);
+  });
+
+  describe('paging', () => {
+    const page = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        documentId: `note_${from + i}`,
+        metadata: { recordType: 'case_note' },
+        contextText: `hit ${from + i}`,
+      }));
+    const offsets = (content: ReturnType<typeof vi.fn>) => content.mock.calls.map(([a]) => a.offset);
+    const more = () => screen.queryByRole('button', { name: 'Load more' });
+    const start = async (content: ReturnType<typeof vi.fn>) => {
+      const { listEntities, lookupRecords } = singleFounderOrg();
+      renderPage({ identity: { listEntities }, records: { lookupRecords }, search: { content } });
+      await userEvent.type(await screen.findByRole('textbox', { name: 'Search' }), 'marker');
+      await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    };
+
+    it('a later page that fails keeps the results, says so, and can be asked for again', async () => {
+      const content = vi
+        .fn()
+        .mockResolvedValueOnce({ totalResults: 30, hasMore: true, results: page(0, 25) })
+        .mockRejectedValueOnce(new Error('down'))
+        .mockResolvedValue({ totalResults: 30, hasMore: false, results: page(25, 5) });
+      await start(content);
+      await userEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+      expect(await screen.findByText(/couldn't run this search/i)).toBeInTheDocument();
+      expect(screen.getByText('hit 0')).toBeInTheDocument();
+      expect(screen.getByText('hit 24')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      expect(await screen.findByText('hit 29')).toBeInTheDocument();
+      expect(screen.queryByText(/couldn't run this search/i)).not.toBeInTheDocument();
+      expect(offsets(content)).toEqual([0, 25, 25]); // only the failed page again
+    });
+
+    it('goes on from the number of results it has, also after a short page', async () => {
+      const content = vi
+        .fn()
+        .mockResolvedValueOnce({ totalResults: 90, hasMore: true, results: page(0, 25) })
+        .mockResolvedValueOnce({ totalResults: 90, hasMore: true, results: page(25, 10) })
+        .mockResolvedValue({ totalResults: 90, hasMore: false, results: page(35, 1) });
+      await start(content);
+      await userEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+      expect(await screen.findByText('hit 34')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      expect(await screen.findByText('hit 35')).toBeInTheDocument();
+      expect(offsets(content)).toEqual([0, 25, 35]);
+    });
+
+    it('asks for no offset over 200, whatever the API says', async () => {
+      const content = vi.fn().mockImplementation(({ offset }: { offset: number }) =>
+        Promise.resolve({ totalResults: 900, hasMore: true, results: page(offset, 25) }));
+      await start(content);
+      for (let next = 25; next <= 200; next += 25) {
+        await userEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+        await screen.findByText(`hit ${next}`);
+      }
+      expect(more()).not.toBeInTheDocument();
+      expect(offsets(content).at(-1)).toBe(200);
+    });
+
+    it('an empty first page is the end, also when the API says there is more', async () => {
+      await start(vi.fn().mockResolvedValue({ totalResults: 9, hasMore: true, results: [] }));
+      expect(await screen.findByText(/no results for/i)).toBeInTheDocument();
+      expect(more()).not.toBeInTheDocument();
+    });
+  });
+
   describe('automatic refetches never re-walk loaded pages', () => {
     // Production data goes stale after a finite time, and react-query's automatic refetches
     // re-fetch every loaded page of an infinite query. `staleTime: 0` reproduces that staleness.

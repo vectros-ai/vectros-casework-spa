@@ -9,10 +9,8 @@
 // never a bare `locator.count()` snapshot -- count() reads the DOM at the
 // instant it's called with no retry, which races every org-scoped list
 // query on this app (react-query's fetch doesn't start/settle synchronously
-// with a click). A snapshot count() genuinely produced duplicate "Smoke
-// Client A" entities live against staging before this was caught (2026-08-28)
-// -- this app has no client-delete capability, so that mistake is permanent;
-// don't reintroduce the pattern.
+// with a click). A snapshot count() can create a second "Smoke Client A", and
+// this app has no client-delete capability, so the duplicate stays.
 // ---------------------------------------------------------------------------
 
 import { type Page, expect } from '@playwright/test';
@@ -49,10 +47,7 @@ export async function ensureOrgExists(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: 'Create org', exact: true }).click();
   // Success navigates straight to the new org's OWN detail page (OrgsListPage.tsx's own
   // `handleCreated`) -- it does NOT return to the /orgs list, so waiting for `name` to appear as
-  // a LIST LINK here (what this used to do) can never pass for a freshly-created org; the
-  // previous version of this helper only ever "worked" for an org that already existed (the
-  // early-return above), never for a genuine first-time create, which is exactly why only the
-  // one caller creating a genuinely-new throwaway org per run ever exercised this path and failed.
+  // a LIST LINK here can never pass for a freshly-created org.
   // Confirms creation succeeded; doesn't navigate back to /orgs itself -- every caller already
   // does its own follow-up `page.goto` (to `/orgs` or `/clients`) right after this returns.
   await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible({ timeout: 15_000 });
